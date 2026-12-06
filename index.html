@@ -158,7 +158,7 @@ tr.grp.d1 td{background:var(--d1-l);color:#8a6806}tr.grp.d2 td{background:var(--
 .divcard.d1 .dh{background:var(--d1-l)}.divcard.d2 .dh{background:var(--d2-l)}.divcard.d3 .dh{background:var(--d3-l)}.divcard.d4 .dh{background:var(--d4-l)}
 .divcard ol{list-style:none;margin:0;padding:6px 0}
 .divcard li{display:flex;gap:10px;align-items:center;padding:6px 16px}
-.divcard li .p{width:26px;font-family:"Barlow Condensed";font-weight:700;font-size:17px;color:var(--muted)}
+.divcard li .p{width:30px;text-align:center;font-family:"Barlow Condensed";font-weight:700;font-size:17px;color:var(--muted)}
 .divcard li .nm{flex:1;min-width:0}
 .divcard li .nm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .divcard .sub2{padding:8px 16px 4px;font-size:12px;text-transform:uppercase;letter-spacing:.08em;font-weight:700;color:var(--muted);border-top:1px dashed var(--line)}
@@ -503,8 +503,9 @@ function buildDivisions(list){
   }
   return divs;
 }
+var FPREV=null;
 function viewFinale(){
-  var G=general(ui.sex), list=G.list, dc=doneCount();
+  var G=general(ui.sex), list=G.list, dc=doneCount(); FPREV=prevPositions(ui.sex);
   var h='<div class="sectionhead"><div><h2 class="cond" style="margin:0;font-size:26px">Championnat Régional U17 en skiff · '+FINALE.label+' · '+sexWord()+'</h2><div class="muted small">Chaque division : 10 qualifiés au classement général + 2 jokers montés de la division inférieure sur décision de la Ligue d’Aviron des Pays de la Loire.</div></div></div>';
   if(dc<4) h+='<div class="banner">⏳ <div><b>Projection</b> sur la base du classement provisoire ('+dc+'/4 épreuves). Les divisions définitives seront arrêtées après l\'Ergo Février.</div></div>';
   if(!list.length) return h+emptyBox("Aucun athlète classé pour l'instant.","Les divisions se rempliront au fil des épreuves.");
@@ -519,11 +520,12 @@ function viewFinale(){
       (last && !d.jk.length ? '' : '<div class="sub2">Jokers · montent de la Division '+(d.n+1)+' ('+d.jk.length+'/2)</div><ol>'+jl+'</ol>')+'</div>';
   });
   h+='<div class="grid3">'+cards+'</div>';
+  if(FPREV) h+='<p class="muted small"><span class="evo evo-up" style="display:inline">▲</span> / <span class="evo evo-down" style="display:inline">▼</span> : places gagnées ou perdues au classement général depuis avant l\'épreuve « '+esc(FPREV.ev.short)+' » ; <span class="evo evo-new" style="display:inline">NEW</span> : nouveau au classement.</p>';
   h+='<p class="muted small">Les 10 premiers sont qualifiés en Division 1. Les places 11 et 12 de chaque division sont attribuées par la Ligue d’Aviron des Pays de la Loire à deux rameurs de la division inférieure (jokers). Un joker qui monte libère sa place : la division qu\'il quitte est complétée par le suivant au classement.</p>';
   return h;
 }
 function finLi(g,jkLabel){
-  return '<li><span class="p num">'+g.pos+'</span><span class="nm"><div class="name">'+esc(g.a.nom)+'</div><div class="club">'+clubH(g.a.club)+'</div></span>'+(jkLabel?'<span class="bdg b-jk">'+jkLabel+'</span>':'<span class="pts num">'+g.total+'</span>')+'</li>';
+  return '<li><span class="p num">'+g.pos+evoHtml(evo(FPREV,g))+'</span><span class="nm"><div class="name">'+esc(g.a.nom)+'</div><div class="club">'+clubH(g.a.club)+'</div></span>'+(jkLabel?'<span class="bdg b-jk">'+jkLabel+'</span>':'<span class="pts num">'+g.total+'</span>')+'</li>';
 }
 function jokerOpts(cur){ var o='<option value="">'+(cur?"Retirer joker":"Joker ?")+'</option>'; for(var k=1;k<=6;k++) o+='<option value="D'+k+'" '+(cur==="D"+k?"selected":"")+'>Joker D'+k+'</option>'; return o; }
 
