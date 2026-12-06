@@ -17,6 +17,8 @@ button{font:inherit;cursor:pointer}
 input,select,textarea{font:inherit;color:inherit}
 .num{font-variant-numeric:tabular-nums}
 .wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+.evo{display:block;font-family:Barlow,sans-serif;font-size:11px;font-weight:700;line-height:1.1;margin-top:1px;white-space:nowrap}
+.evo-up{color:#1d9a5b}.evo-down{color:#d33f3f}.evo-eq{color:#a4adbb}.evo-new{color:var(--river);font-size:9.5px;letter-spacing:.04em}
 /* export pdf */
 .btn-pdf{border:1px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;border-radius:999px;padding:7px 14px;font-weight:600}
 .btn-pdf:hover{background:rgba(255,255,255,.18)}
@@ -252,6 +254,28 @@ function ord(n){ return n===1?"1er":n+"e"; }
 function athletesOf(sex){ return S.athletes.filter(function(a){return a.sexe===sex;}); }
 function rt(v){ return v==null ? null : (typeof v==="number" ? v : (typeof v.t==="number" ? v.t : null)); }
 function eventCount(evId,sex){ var r=S.results[evId]; return athletesOf(sex).filter(function(a){return rt(r[a.id])!==null;}).length; }
+/* Évolution : place au classement général avant la dernière épreuve disputée */
+function lastDoneEvent(sex){ var d=EVENTS.filter(function(e){return eventCount(e.id,sex)>0;}); return d.length>=2 ? d[d.length-1] : null; }
+function prevPositions(sex){
+  var ev=lastDoneEvent(sex); if(!ev) return null;
+  var keep=S.results[ev.id], map={};
+  try{ S.results[ev.id]={}; general(sex).list.forEach(function(g){ map[g.a.id]=g.pos; }); }
+  finally{ S.results[ev.id]=keep; }
+  return {ev:ev, pos:map};
+}
+function evo(prev,g){
+  if(!prev) return null;
+  var p=prev.pos[g.a.id];
+  if(p===undefined) return {k:"new"};
+  var d=p-g.pos; return {k:d>0?"up":(d<0?"down":"eq"), d:Math.abs(d), from:p};
+}
+function evoHtml(e){
+  if(!e) return "";
+  if(e.k==="new") return '<span class="evo evo-new" title="Nouveau au classement">NEW</span>';
+  if(e.k==="eq") return '<span class="evo evo-eq" title="Place inchangée">=</span>';
+  return '<span class="evo evo-'+e.k+'" title="'+(e.k==="up"?"Gagne ":"Perd ")+e.d+' place'+(e.d>1?"s":"")+' (était '+ord(e.from)+')">'+(e.k==="up"?"▲":"▼")+e.d+'</span>';
+}
+function evoTxt(e){ if(!e) return ""; if(e.k==="new") return "new"; if(e.k==="eq") return "="; return (e.k==="up"?"+":"-")+e.d; }
 function eventRank(evId,sex){
   var ev=EV[evId], res=S.results[evId];
   var rows=athletesOf(sex).filter(function(a){return rt(res[a.id])!==null;}).map(function(a){var v=res[a.id]; return {a:a,t:rt(v),v:(typeof v==="object"?v:{})};});
@@ -371,7 +395,7 @@ function sexWord(){ return ui.sex==="H"?"Hommes":"Femmes"; }
 function doneCount(){ return EVENTS.filter(function(e){return eventCount(e.id,ui.sex)>0;}).length; }
 
 function viewGeneral(){
-  var G=general(ui.sex), list=G.list, dc=doneCount();
+  var G=general(ui.sex), list=G.list, dc=doneCount(), PREV=prevPositions(ui.sex);
   var td=today(), next=EVENTS.filter(function(e){return eventCount(e.id,ui.sex)===0 && e.date>=td;})[0];
   var nd = next ? daysTo(next.date) : daysTo(FINALE.date);
   var leader=list[0];
@@ -392,10 +416,11 @@ function viewGeneral(){
       var r=g.ev[k]; if(!r) return '<td class="r"><span class="dash">—</span></td>';
       return '<td class="r pts num">'+r.total+'<small>'+ord(r.rank)+' · '+fmt(r.t)+'</small></td>';
     }).join("") + (g.ergo ? '<td class="r pts num"><span class="ergo-on">'+g.ergo.total+'</span><small>'+ord(g.ergo.rank)+' · '+fmt(g.ergo.t)+' · +'+g.ergo.bonus+' bonus</small></td>' : '<td class="r"><span class="dash">—</span></td>');
-    return out+'<tr><td class="pos num">'+g.pos+'</td><td><div class="name">'+esc(g.a.nom)+'</div><div class="club">'+clubH(g.a.club)+'</div></td>'+cells+
+    return out+'<tr><td class="pos num">'+g.pos+evoHtml(evo(PREV,g))+'</td><td><div class="name">'+esc(g.a.nom)+'</div><div class="club">'+clubH(g.a.club)+'</div></td>'+cells+
       '<td class="r tot num">'+g.total+'</td></tr>';
   }).join("");
   h+='<div class="tblwrap"><table><thead><tr><th>#</th><th>Athlète</th><th class="r">🚣 TdR Angers</th><th class="r">🚣 TdR Nantes</th><th class="r">Ergo · meilleure perf</th><th class="r">Total</th></tr></thead><tbody>'+rows+'</tbody></table></div>';
+  if(PREV) h+='<p class="muted small" style="margin-top:10px"><span class="evo evo-up" style="display:inline">▲</span> / <span class="evo evo-down" style="display:inline">▼</span> : places gagnées ou perdues depuis le classement d\'avant l\'épreuve « '+esc(PREV.ev.short)+' » ; <span class="evo evo-new" style="display:inline">NEW</span> : nouveau au classement.</p>';
   h+='<p class="muted small" style="margin-top:10px">Colonne ergo : points de place du Classement ergo (meilleure performance des deux tests) + bonus de chaque performance ergo. Départage à égalité de points : le plus rapide en skiff (temps moyen des deux têtes de rivière).</p>';
   return h;
 }
@@ -654,26 +679,26 @@ function buildPdf(sexes,full){
     if(sub){ doc.setFont("helvetica","normal"); doc.setFontSize(9); doc.setTextColor.apply(doc,GREY); var ls=doc.splitTextToSize(sub,W-2*M); doc.text(ls,M,38); y=38+ls.length*4; }
     return y+2;
   }
-  function table(y,head,body,colStyles,hi){
+  function table(y,head,body,colStyles,hi,evoCol){
     var ci=head.indexOf("Club");
     doc.autoTable({startY:y,head:[head],body:body,margin:{left:M,right:M,top:28,bottom:14},theme:"grid",
       styles:{font:"helvetica",fontSize:8.5,cellPadding:1.6,lineColor:[226,231,238],lineWidth:.15,textColor:[20,33,58]},
       headStyles:{fillColor:NAVY,textColor:255,fontStyle:"bold",fontSize:8},
       alternateRowStyles:{fillColor:[246,248,251]},columnStyles:colStyles||{},
-      didParseCell:function(c){ if(c.section==="body" && hi && c.column.index===hi) c.cell.styles.fontStyle="bold"; if(c.section==="body" && ci>=0 && c.column.index===ci && palKey(c.cell.raw)) c.cell.styles.cellPadding={top:1.6,bottom:1.6,right:1.6,left:10.5}; },
+      didParseCell:function(c){ if(c.section==="body" && hi && c.column.index===hi) c.cell.styles.fontStyle="bold"; if(c.section==="body" && evoCol!==undefined && c.column.index===evoCol){ var v=String(c.cell.raw||""); c.cell.styles.fontStyle="bold"; c.cell.styles.fontSize=7.5; c.cell.styles.textColor= v.charAt(0)==="+"?[29,154,91]:(v.charAt(0)==="-"?[211,63,63]:(v==="new"?[14,138,154]:[164,173,187])); } if(c.section==="body" && ci>=0 && c.column.index===ci && palKey(c.cell.raw)) c.cell.styles.cellPadding={top:1.6,bottom:1.6,right:1.6,left:10.5}; },
       didDrawCell:function(c){ if(c.section!=="body" || ci<0 || c.column.index!==ci) return; var k=palKey(c.cell.raw); if(!k) return; try{ var h=3.4, w=h*112/54; doc.addImage(PAL[k],"PNG",c.cell.x+1.4,c.cell.y+(c.cell.height-h)/2,w,h,"pal"+k); }catch(e){} },
       didDrawPage:function(){ header(); }
     });
   }
   var dc=function(sx){ return EVENTS.filter(function(e){return eventCount(e.id,sx)>0;}).length; };
   sexes.forEach(function(sx){
-    var SW = sx==="H"?"Hommes":"Femmes", G=general(sx);
+    var SW = sx==="H"?"Hommes":"Femmes", G=general(sx), PV=prevPositions(sx);
     var y=title("Classement général - U17 "+SW, (dc(sx)<4?"Classement provisoire ("+dc(sx)+"/4 épreuves). ":"Classement définitif. ")+"Total = TdR Angers + TdR Nantes + Classement ergo (points de place sur la meilleure performance + bonus de chaque performance).");
     var body=G.list.map(function(g){
       function c(k){ var r=g.ev[k]; return r? r.total+" ("+ord(r.rank)+")" : "-"; }
-      return [g.pos, g.a.nom, g.a.club||"", c("tdr1"), c("tdr2"), g.ergo? g.ergo.total+" ("+ord(g.ergo.rank)+")" : "-", g.total];
+      return [g.pos, evoTxt(evo(PV,g)), g.a.nom, g.a.club||"", c("tdr1"), c("tdr2"), g.ergo? g.ergo.total+" ("+ord(g.ergo.rank)+")" : "-", g.total];
     });
-    table(y,["#","Athlète","Club","TdR Angers","TdR Nantes","Ergo","Total"],body.length?body:[["","Aucun résultat","","","","",""]],{0:{halign:"center",cellWidth:9},3:{halign:"right"},4:{halign:"right"},5:{halign:"right"},6:{halign:"right",cellWidth:14}},6);
+    table(y,["#","Évol.","Athlète","Club","TdR Angers","TdR Nantes","Ergo","Total"],body.length?body:[["","","Aucun résultat","","","","",""]],{0:{halign:"center",cellWidth:9},1:{halign:"center",cellWidth:12},4:{halign:"right"},5:{halign:"right"},6:{halign:"right"},7:{halign:"right",cellWidth:14}},7,1);
     if(!full) return;
     EVENTS.forEach(function(ev){
       var R=eventRank(ev.id,sx); if(!R.rows.length) return;
