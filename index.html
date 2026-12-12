@@ -51,7 +51,17 @@ input,select,textarea{font:inherit;color:inherit}
 .btn-edit{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;border-radius:999px;padding:7px 14px;font-weight:600}
 .btn-edit.on{background:#ffd35c;color:var(--navy);border-color:#ffd35c}
 /* timeline */
-.tl{display:flex;margin-top:18px;gap:0;align-items:stretch}
+.tlrows{display:grid;grid-template-columns:110px 1fr;column-gap:14px;row-gap:10px;margin-top:18px;align-items:start}
+.tlname{font-size:11px;text-transform:uppercase;letter-spacing:.1em;font-weight:700;opacity:.6;padding-top:12px;line-height:1.2}
+.tl{display:flex;gap:0;align-items:stretch}
+.tl2{position:relative;height:50px}
+.tl2:before{content:"";position:absolute;top:5px;left:7px;right:0;border-top:2px dashed rgba(116,198,166,.35)}
+.tl2 .stg{position:absolute;top:0;padding-top:16px;transform:translateX(-6px);white-space:nowrap}
+.tl2 .dia{position:absolute;top:0;left:0;width:11px;height:11px;transform:rotate(45deg);background:var(--navy);border:2px solid #74c6a6}
+.tl2 .stg.done .dia{background:#74c6a6}
+.tl2 .lbl{font-size:13px;font-weight:600}
+.tl2 .dt{font-size:12px;opacity:.7}
+@media (max-width:700px){.tlrows{grid-template-columns:1fr;row-gap:4px}.tlname{padding-top:6px}}
 .tl .step{flex:1;position:relative;padding-top:16px;min-width:0}
 .tl .step:before{content:"";position:absolute;top:5px;left:0;right:0;height:2px;background:rgba(255,255,255,.22)}
 .tl .step:first-child:before{left:7px}.tl .step:last-child:before{right:auto;width:7px}
@@ -206,6 +216,11 @@ var EVENTS = [
   {id:"ergo1", slug:"indoor", short:"Chpt Régional Indoor", name:"Championnat régional indoor", date:"2026-12-06", label:"6 déc. 2026", type:"ergo"},
   {id:"tdr2", slug:"tdr-nantes", short:"TdR Nantes", emoji:"🚣", name:"Tête de rivière de Nantes", date:"2027-01-17", label:"17 janv. 2027", type:"skiff"},
   {id:"ergo2", slug:"test-ergo", short:"Ergo Février", name:"Ergo de février", date:"2027-02-07", label:"Février 2027", type:"ergo"}
+];
+/* Équipe régionale : stages Ligue (2e ligne de la frise, dates par sexe) */
+var STAGES = [
+  {name:"Stage Ligue", H:{date:"2026-11-22",label:"22 nov. 2026"}, F:{date:"2026-11-21",label:"21 nov. 2026"}, pos:10},
+  {name:"Stage Ligue", H:{date:"2027-01-31",label:"31 janv. 2027"}, F:{date:"2027-01-30",label:"30 janv. 2027"}, pos:50}
 ];
 var FINALE = {date:"2027-02-14", label:"14 févr. 2027"};
 var EV = {}; EVENTS.forEach(function(e){ EV[e.id]=e; });
@@ -373,7 +388,9 @@ function renderHero(){
   return '<div class="brand"><div class="wrap"><img src="'+LOGO+'" alt="Ligue d’Aviron des Pays de la Loire"><div class="bt"><b>Classement U17</b>Saison 2026-2027</div></div></div><header class="hero"><svg class="waves" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0Z" fill="#fff"/><path d="M0 42 Q150 15 300 42 T600 42 T900 42 T1200 42 V60 H0Z" fill="#fff" opacity=".6"/></svg><div class="wrap">'+
     '<div class="toprow"><div><div class="kicker">Aviron · Saison 2026-2027</div><h1>Classement U17 <span>Ligue d’Aviron des Pays de la Loire</span></h1><div class="sub">Qualification pour le Championnat Régional U17 en skiff du '+FINALE.label+'</div></div>'+
     '<div class="controls"><div class="seg"><button data-act="sex" data-sex="H" class="'+(ui.sex==="H"?"on":"")+'">Hommes</button><button data-act="sex" data-sex="F" class="'+(ui.sex==="F"?"on":"")+'">Femmes</button></div>'+((DL||!IN_CLAUDE)?'<button class="btn-pdf" data-act="pdf">📄 Export PDF</button>':'')+'</div></div>'+
-    '<div class="tl">'+steps+'</div></div></header>';
+    '<div class="tlrows"><div class="tlname">Classement</div><div class="tl">'+steps+'</div>'+
+    '<div class="tlname">Équipe régionale</div><div class="tl2">'+STAGES.map(function(st){ var d=st[ui.sex];
+      return '<div class="stg '+(d.date<td?"done":"")+'" style="left:'+st.pos+'%"><span class="dia"></span><div class="lbl">👥 '+esc(st.name)+'</div><div class="dt">'+d.label+' · '+(ui.sex==="H"?"Hommes":"Femmes")+'</div></div>'; }).join("")+'</div></div></div></header>';
 }
 function renderTabs(){
   return '<nav class="tabsbar"><div class="wrap tabs">'+tabsDef().map(function(t){
