@@ -67,6 +67,10 @@ input,select,textarea{font:inherit;color:inherit}
 .tlrow .it.done .dia{background:#74c6a6}
 .tlrow .it.next .dia{background:#ffd35c;border-color:#ffd35c;box-shadow:0 0 0 4px rgba(255,211,92,.25)}
 .tlrow .lbl{font-size:12.5px;font-weight:600;line-height:1.2}
+.qa-h{position:absolute;top:5px;height:2px;background:#ffd35c;border-radius:2px}
+.qa-v{position:absolute;top:5px;height:76px;width:2px;background:#ffd35c;border-radius:2px}
+.qa-v:after{content:"";position:absolute;bottom:-7px;left:-5px;border-left:6px solid transparent;border-right:6px solid transparent;border-top:8px solid #ffd35c}
+.qa-t{position:absolute;top:13px;transform:translateX(-50%);background:#ffd35c;color:var(--navy);font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap;letter-spacing:.01em}
 .tlrow .dt{font-size:11.5px;opacity:.7;margin-top:2px}
 /* tabs */
 .tabsbar{background:#fff;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
@@ -227,7 +231,7 @@ var TEAM_LATER = [
   {emoji:"👥", name:"Stage terminal", date:"2027-10-27", label:"27-29 oct. 2027", slot:10},
   {emoji:"🏆", name:"Coupe de France", date:"2027-10-30", label:"30-31 oct. 2027", slot:11}
 ];
-var TL_SLOTS=12, MAIN_SLOTS=[0,2,3,5], FINALE_SLOT=6;
+var TL_SLOTS=12, MAIN_SLOTS=[0,2,3,5], FINALE_SLOT=6, CDF_ARROW={to:9, text:"Divisions 1 et 2"};
 var FINALE = {date:"2027-02-14", label:"14 févr. 2027"};
 var EV = {}; EVENTS.forEach(function(e){ EV[e.id]=e; });
 var PLACE = [200,190,180,170,160,150,140,130,128,126,124,122,120,118,116,114,112,110,108,106];
@@ -383,6 +387,13 @@ function render(){
   app.innerHTML = renderHero()+renderTabs()+'<main><div class="wrap" id="view">'+renderView()+'</div></main>';
   updateSaveBar();
 }
+/* Flèche Championnat Régional U17 -> Piges sélection CDF (divisions 1 et 2) */
+function qualArrow(){
+  var x0=FINALE_SLOT/TL_SLOTS*100, x1=CDF_ARROW.to/TL_SLOTS*100;
+  return '<span class="qa-h" style="left:calc('+x0.toFixed(3)+'% + 17px);width:calc('+(x1-x0).toFixed(3)+'% - 11px)"></span>'+
+    '<span class="qa-v" style="left:calc('+x1.toFixed(3)+'% + 5px)"></span>'+
+    '<span class="qa-t" style="left:calc('+((x0+x1)/2).toFixed(3)+'% + 8px)">'+esc(CDF_ARROW.text)+'</span>';
+}
 function renderHero(){
   var td=today(), nextFound=false;
   function pos(sl){ return 'left:'+(sl/TL_SLOTS*100).toFixed(3)+'%;width:'+(100/TL_SLOTS).toFixed(3)+'%'; }
@@ -402,7 +413,7 @@ function renderHero(){
   return '<div class="brand"><div class="wrap"><img src="'+LOGO+'" alt="Ligue d’Aviron des Pays de la Loire"><div class="bt"><b>Classement U17</b>Saison 2026-2027</div></div></div><header class="hero"><svg class="waves" viewBox="0 0 1200 60" preserveAspectRatio="none"><path d="M0 30 Q150 0 300 30 T600 30 T900 30 T1200 30 V60 H0Z" fill="#fff"/><path d="M0 42 Q150 15 300 42 T600 42 T900 42 T1200 42 V60 H0Z" fill="#fff" opacity=".6"/></svg><div class="wrap">'+
     '<div class="toprow"><div><div class="kicker">Aviron · Saison 2026-2027</div><h1>Classement U17 <span>Ligue d’Aviron des Pays de la Loire</span></h1><div class="sub">Qualification pour le Championnat Régional U17 en skiff du '+FINALE.label+'</div></div>'+
     '<div class="controls"><div class="seg"><button data-act="sex" data-sex="H" class="'+(ui.sex==="H"?"on":"")+'">Hommes</button><button data-act="sex" data-sex="F" class="'+(ui.sex==="F"?"on":"")+'">Femmes</button></div>'+((DL||!IN_CLAUDE)?'<button class="btn-pdf" data-act="pdf">📄 Export PDF</button>':'')+'</div></div>'+
-    '<div class="tlscroll"><div class="tlgrid"><div class="tlname">Classement</div><div class="tlrow">'+steps+'</div>'+
+    '<div class="tlscroll"><div class="tlgrid"><div class="tlname">Classement</div><div class="tlrow">'+steps+qualArrow()+'</div>'+
     '<div class="tlname">Équipe régionale</div><div class="tlrow r2">'+row2+'</div></div></div></div></header>';
 }
 function renderTabs(){
